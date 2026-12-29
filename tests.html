@@ -72,6 +72,16 @@
     const s = M.defaultState(new Date());
     eq(M.restore(JSON.stringify(s)), s);
   });
+  await test('kratki są opcjonalne, a starszy zapis ma je włączone', () => {
+    const s = M.defaultState(new Date(2026, 11, 29));
+    const { days } = M.periodDays(s.period);
+    const boxes = () => L.build(s, days).shapes.filter((q) => q.t === 'outline' && q.fill).length;
+    eq(boxes(), days.reduce((sum, d) => sum + s.categories.filter((c) => M.isActive(c, d)).length, 0));
+    s.boxes = false;
+    eq([boxes(), M.restore(JSON.stringify(s)).boxes], [0, false]);
+    delete s.boxes;
+    eq(M.restore(JSON.stringify(s)).boxes, true);
+  });
   await test('układ mieści się na stronie w skrajnych przypadkach', () => {
     for (const orientation of ['portrait', 'landscape']) for (const n of [0, 1, 8, 20]) for (const to of ['2027-01-01', '2027-02-14']) {
       const s = M.defaultState(new Date());

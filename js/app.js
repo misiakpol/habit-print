@@ -169,6 +169,7 @@
     $('from').value = p.from;
     $('to').value = p.to;
     $('title').value = state.title;
+    $('boxes').checked = state.boxes;
   }
 
   function categoryCard(cat, i) {
@@ -260,6 +261,7 @@
   for (const f of ['month', 'from', 'to']) {
     $(f).addEventListener('input', (e) => { state.period[f] = e.target.value; renderPreview(); });
   }
+  $('boxes').addEventListener('change', (e) => { state.boxes = e.target.checked; renderPreview(); });
   $('title').addEventListener('input', (e) => { state.title = e.target.value; renderPreview(); });
   $('clear').addEventListener('click', () => {
     M.clearExceptions(state.categories, M.periodDays(state.period).days);

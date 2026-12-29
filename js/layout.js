@@ -95,6 +95,7 @@
 
     // Kwadrat do odhaczenia lub zamalowania; białe tło także w ciemniejszych wierszach
     const tickBox = (x, y, w) => {
+      if (!state.boxes) return;
       const a = Math.min(rowH * 0.64, w * 0.7, 5);
       shapes.push({ t: 'outline', x: x + (w - a) / 2, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
     };
@@ -107,6 +108,7 @@
     text(x0 + 2, top + headH / 2, 'Data', 3.4, { bold: true });
 
     const lines = [x0, x0 + dateW];
+    const dividers = [];
     let x = x0 + dateW;
     state.categories.forEach((cat, i) => {
       const w = unit * weight(cat);
@@ -128,6 +130,8 @@
           let s = size;
           while (s > 2 && measure(label, s, false) > labelW) s -= 0.1;
           text(x + 1, y + rowH / 2, truncate(label, s, false, labelW), s);
+          // Bez kwadratów miejsce na odhaczenie oddziela kreska
+          if (!state.boxes) dividers.push([x + w - boxW, y]);
           tickBox(x + w - boxW, y, boxW);
         } else tickBox(x, y, w);
         cells.push({ x, y, w, h: rowH, iso, cat: cat.id, active });
@@ -149,6 +153,7 @@
       const strong = r === 0 || dow === 0;
       line(x0, y, x0 + tableW, y, strong ? 0.35 : 0.12, strong ? COLORS.week : COLORS.row);
     });
+    dividers.forEach(([dx, y]) => line(dx, y, dx, y + rowH, 0.15, COLORS.column));
     // Podział kolumn; pierwsza i ostatnia krawędź należą do konturu
     lines.slice(1, -1).forEach((lx) => line(lx, top, lx, bottom, 0.35, COLORS.column));
     shapes.push({ t: 'unclip' });

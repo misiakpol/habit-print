@@ -113,7 +113,7 @@
     const only = (...on) => DAY_NAMES.map((_, i) => on.includes(i));
     const month = defaultMonth(now);
     return {
-      version: 1, title: '', orientation: 'portrait',
+      version: 1, title: '', orientation: 'portrait', boxes: true,
       period: Object.assign({ mode: 'month', month }, monthRange(month)),
       categories: [
         newCategory({ name: 'Creatine' }),
@@ -141,7 +141,9 @@
       const ok = s && s.version === 1 && s.period && ['month', 'range'].includes(s.period.mode)
         && ['portrait', 'landscape'].includes(s.orientation)
         && Array.isArray(s.categories) && s.categories.every(okCat);
-      return ok ? s : null;
+      if (!ok) return null;
+      s.boxes = s.boxes !== false; // starsze zapisy nie mają tego pola
+      return s;
     } catch (e) {
       return null;
     }

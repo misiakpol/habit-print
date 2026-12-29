@@ -60,7 +60,8 @@ button:disabled { opacity: .4; cursor: default; }
 .days { display: flex; gap: 3px; }
 .day { width: 34px; padding: 4px 0; font-size: 13px; }
 .day[aria-pressed=false] { background: var(--off); border-color: var(--off); color: var(--off-ink); }
-.weekend { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.weekend, .option { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.option { margin-top: 12px; }
 .plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
 .plan label { color: var(--muted); font-size: 12px; }
 .plan input { padding: 4px; font-size: 12px; }
