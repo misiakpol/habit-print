@@ -70,6 +70,13 @@ details .row { margin: 8px 0 0; }
 .day[aria-pressed=false] { background: var(--off); border-color: var(--off); color: var(--off-ink); }
 .weekend, .option { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .option { margin-top: 12px; }
+.insert { margin-top: 6px; }
+.formats { margin-top: 8px; font-size: 13px; }
+.formats dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 8px 0 0; }
+.formats dt { font-family: Consolas, monospace; }
+.formats dd { margin: 0; color: var(--muted); }
+.boxes { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--muted); }
+.boxes select { width: 56px; padding: 3px 6px; }
 .plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
 .plan label { color: var(--muted); font-size: 12px; }
 .plan input { padding: 4px; font-size: 12px; }

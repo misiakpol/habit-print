@@ -201,6 +201,11 @@
           onclick: () => { cat.days[k] = !cat.days[k]; update(); },
         }, d))),
         h('label', { className: 'weekend' }, weekend, 'Weekendy')));
+    if (state.boxes) {
+      card.append(h('label', { className: 'boxes' }, 'Kratki na dzień', h('select', {
+        'data-k': `n-${cat.id}`, onchange: (e) => { cat.boxes = Number(e.target.value); renderPreview(); },
+      }, ...Array.from({ length: M.MAX_BOXES }, (_, k) => h('option', { value: k + 1, selected: cat.boxes === k + 1 }, String(k + 1))))));
+    }
     if (cat.type === 'training') {
       card.append(h('div', { className: 'plan' }, ...M.DAY_NAMES.map((d, k) => h('label', {}, d, h('input', {
         type: 'text', value: cat.plan[k], disabled: !cat.days[k], maxLength: 40, 'data-k': `p${k}-${cat.id}`,
@@ -262,8 +267,17 @@
   for (const f of ['month', 'from', 'to']) {
     $(f).addEventListener('input', (e) => { state.period[f] = e.target.value; renderPreview(); });
   }
-  $('boxes').addEventListener('change', (e) => { state.boxes = e.target.checked; renderPreview(); });
+  $('boxes').addEventListener('change', (e) => { state.boxes = e.target.checked; update(); });
   $('title').addEventListener('input', (e) => { state.title = e.target.value; renderPreview(); });
+  document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => {
+    const input = $('title');
+    const before = input.value.slice(0, input.selectionStart);
+    const text = (/\S$/.test(before) ? ' ' : '') + b.dataset.insert;
+    if (input.value.length + text.length > input.maxLength) return;
+    input.setRangeText(text, input.selectionStart, input.selectionEnd, 'end');
+    input.focus();
+    input.dispatchEvent(new Event('input'));
+  }));
   $('clear').addEventListener('click', () => {
     M.clearExceptions(state.categories, M.periodDays(state.period).days);
     renderPreview();
@@ -272,7 +286,7 @@
   // --- PDF ---
 
   async function makePdf() {
-    const name = [state.title.trim(), M.periodTitle(state.period)].filter(Boolean).join(' - ');
+    const name = Object.values(M.titleInfo(state)).filter(Boolean).join(' - ');
     return { blob: await P.build(page, name), name: name.replace(/[\\/:*?"<>|]/g, '') + '.pdf' };
   }
   async function withPdf(use) {

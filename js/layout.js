@@ -65,7 +65,8 @@
 
     // Kolumny
     const dateW = 23;
-    const weight = (c) => (c.type === 'training' ? 2.1 : 1);
+    const extra = (c) => (state.boxes ? c.boxes - 1 : 0); // dodatkowe kratki na dzień
+    const weight = (c) => (c.type === 'training' ? 2.1 : 1) + 0.3 * extra(c);
     const total = state.categories.reduce((s, c) => s + weight(c), 0);
     const unit = total ? Math.min((W - 2 * MARGIN - dateW) / total, 32) : 0;
     const tableW = dateW + unit * total;
@@ -83,8 +84,7 @@
     const bottom = top + headH + rowH * days.length;
     const size = Math.min(3.5, rowH * 0.62);
 
-    const title = state.title.trim();
-    const periodText = M.periodTitle(state.period);
+    const { title, period: periodText } = M.titleInfo(state);
     if (title) {
       const pw = measure(periodText, 3.8, false);
       text(x0 + tableW, MARGIN + 4, periodText, 3.8, { align: 'right', color: COLORS.muted });
@@ -94,10 +94,13 @@
     }
 
     // Kwadrat do odhaczenia lub zamalowania; białe tło także w ciemniejszych wierszach
-    const tickBox = (x, y, w) => {
+    const tickBoxes = (x, y, w, count) => {
       if (!state.boxes) return;
-      const a = Math.min(rowH * 0.64, w * 0.7, 5);
-      shapes.push({ t: 'outline', x: x + (w - a) / 2, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+      const units = count + (count - 1) * 0.3; // odstęp to 0,3 kwadratu
+      const a = Math.min(rowH * 0.64, (w * (count > 1 ? 0.88 : 0.7)) / units, 5);
+      for (let i = 0; i < count; i++) {
+        shapes.push({ t: 'outline', x: x + (w - a * units) / 2 + i * a * 1.3, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+      }
     };
 
     // Tła, przycięte do zaokrąglonego konturu
@@ -119,7 +122,7 @@
         ls.forEach((l, k) => text(x + w / 2, top + headH / 2 + (k - (ls.length - 1) / 2) * hs * 1.2, l, hs, { bold: true, align: 'center' }));
       }
       // Trening: nazwa po lewej, kwadrat po prawej
-      const boxW = cat.type === 'training' ? Math.min(w * 0.36, 14) : 0;
+      const boxW = cat.type === 'training' ? Math.min(w * (0.36 + 0.08 * extra(cat)), 14 + 5 * extra(cat)) : 0;
       days.forEach((iso, r) => {
         const y = top + headH + r * rowH;
         const active = M.isActive(cat, iso);
@@ -132,8 +135,8 @@
           text(x + 1, y + rowH / 2, truncate(label, s, false, labelW), s);
           // Bez kwadratów miejsce na odhaczenie oddziela kreska
           if (!state.boxes) dividers.push([x + w - boxW, y]);
-          tickBox(x + w - boxW, y, boxW);
-        } else tickBox(x, y, w);
+          tickBoxes(x + w - boxW, y, boxW, cat.boxes);
+        } else tickBoxes(x, y, w, cat.boxes);
         cells.push({ x, y, w, h: rowH, iso, cat: cat.id, active });
       });
       x += w;

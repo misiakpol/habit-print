@@ -58,7 +58,25 @@
         <label class="field">Do<input type="date" id="to"></label>
       </div>
       <p id="period-error" class="error" role="alert"></p>
-      <label class="field">Tytuł (opcjonalnie)<input type="text" id="title" maxlength="80"></label>
+      <label class="field">Tytuł (opcjonalnie)<input type="text" id="title" maxlength="80" placeholder="np. Leki – {MMMM YYYY}"></label>
+      <div class="chips insert" role="group" aria-label="Wstaw do tytułu">
+        <button type="button" data-insert="{MMMM}">Miesiąc</button>
+        <button type="button" data-insert="{YYYY}">Rok</button>
+        <button type="button" data-insert="{D MMMM}">Pierwszy dzień</button>
+        <button type="button" data-insert="{do:D MMMM}">Ostatni dzień</button>
+        <button type="button" data-insert="{W}">Tydzień</button>
+      </div>
+      <details class="formats">
+        <summary>Wszystkie zmienne</summary>
+        <dl>
+          <dt>{MMMM} {MMM} {MM} {M}</dt><dd>Styczeń, sty, 01, 1</dd>
+          <dt>{YYYY} {YY}</dt><dd>2027, 27</dd>
+          <dt>{DD} {D}</dt><dd>01, 1 (pierwszy dzień okresu)</dd>
+          <dt>{WW} {W} {Q}</dt><dd>numer tygodnia, kwartał</dd>
+          <dt>{DD.MM.YYYY}</dt><dd>zmienne można łączyć: 01.01.2027</dd>
+          <dt>{do:DD.MM}</dt><dd>to samo dla ostatniego dnia: 31.01</dd>
+        </dl>
+      </details>
       <label class="option"><input type="checkbox" id="boxes">Kratki do odhaczania</label>
     </section>
 

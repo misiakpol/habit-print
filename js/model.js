@@ -5,6 +5,7 @@
   const DAY_NAMES = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
   const MAX_DAYS = 45;
   const MAX_CATEGORIES = 20;
+  const MAX_BOXES = 4; // kratek na dzień w jednej kategorii
 
   const pad = (n) => String(n).padStart(2, '0');
   const toIso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -48,6 +49,50 @@
     return `${f(from)} – ${f(to)}`;
   }
 
+  function isoWeek(d) {
+    const t = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 3 - ((d.getDay() + 6) % 7)); // czwartek tygodnia
+    const first = new Date(t.getFullYear(), 0, 4);
+    return 1 + Math.round(((t - first) / 86400000 - 3 + ((first.getDay() + 6) % 7)) / 7);
+  }
+
+  const TOKEN = /YYYY|YY|MMMM|MMM|MM|M|DD|D|WW|W|Q/g;
+
+  /** Data według wzoru; null, gdy wzór zawiera coś poza zmiennymi i znakami rozdzielającymi. */
+  function formatDate(iso, pattern) {
+    const p = pattern.toUpperCase().replace(/R/g, 'Y'); // RRRR działa jak YYYY
+    if (!p.match(TOKEN) || /\p{L}/u.test(p.replace(TOKEN, ''))) return null;
+    const d = parseIso(iso);
+    const local = (o) => d.toLocaleDateString('pl-PL', o);
+    const capital = (s) => s[0].toUpperCase() + s.slice(1);
+    // „17 grudnia”, ale samodzielnie „Grudzień”
+    const month = /D[^\p{L}\d]*MMMM/u.test(p)
+      ? local({ day: 'numeric', month: 'long' }).replace(/^\d+\s*/, '')
+      : capital(local({ month: 'long' }));
+    const values = {
+      YYYY: () => String(d.getFullYear()), YY: () => pad(d.getFullYear() % 100),
+      MMMM: () => month, MMM: () => local({ month: 'short' }).replace('.', ''),
+      MM: () => pad(d.getMonth() + 1), M: () => String(d.getMonth() + 1),
+      DD: () => pad(d.getDate()), D: () => String(d.getDate()),
+      WW: () => pad(isoWeek(d)), W: () => String(isoWeek(d)),
+      Q: () => String(Math.floor(d.getMonth() / 3) + 1),
+    };
+    return p.replace(TOKEN, (t) => values[t]());
+  }
+
+  /** Tytuł z wstawionymi datami. {wzór} liczy od pierwszego dnia, {do:wzór} od ostatniego. */
+  function titleInfo(state) {
+    const period = state.period.mode === 'month' ? monthRange(state.period.month) : state.period;
+    let hasMonth = false;
+    const title = state.title.replace(/\{(do:)?([^{}]+)\}/gi, (all, end, pattern) => {
+      const text = formatDate(end ? period.to : period.from, pattern);
+      if (text === null) return all;
+      if (/M/i.test(pattern)) hasMonth = true;
+      return text;
+    }).trim();
+    // Gdy tytuł sam podaje miesiąc, nie powtarzamy okresu obok
+    return { title, period: title && hasMonth ? '' : periodTitle(state.period) };
+  }
+
   const newId = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
   /** days: 7 wartości pn..nd; plan: 7 nazw treningu; exceptions: {iso: bool}; labels: {iso: tekst} */
@@ -55,7 +100,7 @@
     return Object.assign({
       id: newId(), name: '', type: 'check',
       days: Array(7).fill(true), plan: Array(7).fill(''),
-      exceptions: {}, labels: {},
+      exceptions: {}, labels: {}, boxes: 1,
     }, over);
   }
 
@@ -142,7 +187,9 @@
         && ['portrait', 'landscape'].includes(s.orientation)
         && Array.isArray(s.categories) && s.categories.every(okCat);
       if (!ok) return null;
-      s.boxes = s.boxes !== false; // starsze zapisy nie mają tego pola
+      // Starsze zapisy nie mają tych pól
+      s.boxes = s.boxes !== false;
+      s.categories.forEach((c) => { if (!(Number.isInteger(c.boxes) && c.boxes >= 1 && c.boxes <= MAX_BOXES)) c.boxes = 1; });
       return s;
     } catch (e) {
       return null;
@@ -151,7 +198,7 @@
 
   window.HP = window.HP || {};
   window.HP.model = {
-    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, parseIso, weekday, monthRange, periodDays, periodTitle,
+    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, parseIso, weekday, monthRange, periodDays, periodTitle, titleInfo,
     newCategory, isActive, labelFor, setActive, setLabel, hasTraining, toggleTraining, trainingNames, toggleDay, clearExceptions, countExceptions,
     defaultMonth, defaultState, restore,
   };

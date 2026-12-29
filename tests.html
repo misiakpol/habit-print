@@ -82,11 +82,34 @@
     delete s.boxes;
     eq(M.restore(JSON.stringify(s)).boxes, true);
   });
+  await test('kilka kratek na dzień, tylko w dni aktywne', () => {
+    const s = M.defaultState(new Date(2026, 11, 29));
+    const { days } = M.periodDays(s.period);
+    const only = [1, 0, 0, 0, 0, 0, 0].map(Boolean);
+    const count = () => L.build(s, days).shapes.filter((q) => q.t === 'outline' && q.fill).length;
+    s.categories = [M.newCategory({ name: 'Leki', boxes: 2, days: only })];
+    eq(count(), 8); // 4 poniedziałki
+    s.boxes = false;
+    eq(count(), 0);
+    for (const bad of [undefined, 0, 9, '2']) { s.categories[0].boxes = bad; eq(M.restore(JSON.stringify(s)).categories[0].boxes, 1); }
+  });
+  await test('zmienne w tytule', () => {
+    const t = (title, period) => Object.values(M.titleInfo({ title, period: period || { mode: 'month', month: '2027-01' } }));
+    const winter = range('2026-12-17', '2027-01-20');
+    eq(t('Leki – {MMMM YYYY}'), ['Leki – Styczeń 2027', '']);
+    eq(t('{MMM} {MM} {M} {YY} {DD} {D} {Q} {rrrr}'), ['sty 01 1 27 01 1 1 2027', '']);
+    eq(t('{D MMMM} – {do:D MMMM YYYY}', winter), ['17 grudnia – 20 stycznia 2027', '']);
+    eq(t('{DD.MM}-{do:DD.MM}', winter), ['17.12-20.01', '']);
+    eq(t('Tydzień {W}', range('2027-01-01', '2027-01-07')), ['Tydzień 53', '1 stycznia 2027 – 7 stycznia 2027']);
+    eq([t('{WW}', range('2027-01-04', '2027-01-04'))[0], t('{W}', range('2024-12-30', '2024-12-30'))[0], t('{W}', range('2026-07-01', '2026-07-01'))[0]], ['01', '1', '27']);
+    eq(t('{imię} {} {MMMM'), ['{imię} {} {MMMM', 'Styczeń 2027']);
+    eq(t(''), ['', 'Styczeń 2027']);
+  });
   await test('układ mieści się na stronie w skrajnych przypadkach', () => {
     for (const orientation of ['portrait', 'landscape']) for (const n of [0, 1, 8, 20]) for (const to of ['2027-01-01', '2027-02-14']) {
       const s = M.defaultState(new Date());
       Object.assign(s, { orientation, title: 'Bardzo długi tytuł '.repeat(6), period: range('2027-01-01', to) });
-      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
+      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, boxes: 1 + (i % 4), type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
       const p = L.build(s, M.periodDays(s.period).days);
       for (const q of p.shapes) {
         if (q.t === 'unclip') continue;
