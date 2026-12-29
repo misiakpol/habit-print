@@ -51,6 +51,19 @@
     M.setLabel(c, '2027-01-04', 'inne');
     eq([M.labelFor(c, '2027-01-04'), M.labelFor(c, '2027-01-11')], ['inne', 'UPPER']);
   });
+  await test('zaznaczanie dni konkretnego treningu', () => {
+    const only = [1, 0, 0, 0, 0, 0, 0].map(Boolean);
+    const c = M.newCategory({ type: 'training', days: only, plan: ['UPPER', '', '', '', '', '', ''] });
+    M.toggleTraining(c, '2027-01-06', 'LOWER'); // wolna środa
+    M.toggleTraining(c, '2027-01-04', 'LOWER'); // poniedziałek z planu
+    eq([M.hasTraining(c, '2027-01-06', 'LOWER'), M.hasTraining(c, '2027-01-04', 'LOWER'), M.hasTraining(c, '2027-01-11', 'UPPER')], [true, true, true]);
+    eq(M.trainingNames(c), ['UPPER', 'LOWER']);
+    M.toggleTraining(c, '2027-01-04', 'LOWER');
+    eq(M.isActive(c, '2027-01-04'), false);
+    M.toggleTraining(c, '2027-01-04', 'UPPER');
+    M.toggleTraining(c, '2027-01-06', 'LOWER');
+    eq([c.exceptions, c.labels], [{}, {}]);
+  });
   await test('domyślny miesiąc', () => {
     eq([M.defaultMonth(new Date(2026, 11, 29)), M.defaultMonth(new Date(2027, 0, 31)), M.defaultMonth(new Date(2027, 0, 5))], ['2027-01', '2027-02', '2027-01']);
   });
@@ -66,8 +79,9 @@
       s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
       const p = L.build(s, M.periodDays(s.period).days);
       for (const q of p.shapes) {
+        if (q.t === 'unclip') continue;
         let box;
-        if (q.t === 'rect') box = [q.x, q.y, q.x + q.w, q.y + q.h];
+        if (['rect', 'clip', 'outline'].includes(q.t)) box = [q.x, q.y, q.x + q.w, q.y + q.h];
         else if (q.t === 'line') box = [q.x1, q.y1, q.x2, q.y2];
         else {
           const w = L.measure(q.text, q.size, q.bold);

@@ -5,7 +5,12 @@
   const M = window.HP.model;
 
   const FONT = '"Segoe UI", Arial, Helvetica, sans-serif';
-  const COLORS = { ink: '#1c1c1c', muted: '#6b6b6b', grid: '#8f8f8f', off: '#f9d2d2', head: '#ececec' };
+  const COLORS = {
+    ink: '#1c1c1c', muted: '#6b6b6b', head: '#e3e7eb',
+    rows: ['#ffffff', '#f3f5f7'], off: ['#fbdcdc', '#f6cdcd'], // jaśniejszy i ciemniejszy wiersz
+    border: '#4a5159', week: '#7b838b', column: '#a2a9b0', row: '#dde1e4', box: '#8d959d',
+  };
+  const RADIUS = 3;
   const MARGIN = 8;
 
   const ctx = document.createElement('canvas').getContext('2d');
@@ -48,7 +53,7 @@
     const shapes = [];
     const cells = [];
     const rect = (x, y, w, h, fill) => shapes.push({ t: 'rect', x, y, w, h, fill });
-    const line = (x1, y1, x2, y2, w, color) => shapes.push({ t: 'line', x1, y1, x2, y2, w, color: color || COLORS.grid });
+    const line = (x1, y1, x2, y2, w, color) => shapes.push({ t: 'line', x1, y1, x2, y2, w, color });
     // y to środek tekstu w pionie; zapisujemy linię bazową
     const text = (x, y, str, size, o) => {
       if (!str) return;
@@ -88,12 +93,20 @@
       text(x0, MARGIN + 4, periodText, 5.4, { bold: true });
     }
 
-    // Tła
+    // Kwadrat do odhaczenia lub zamalowania; białe tło także w ciemniejszych wierszach
+    const tickBox = (x, y, w) => {
+      const a = Math.min(rowH * 0.64, w * 0.7, 5);
+      shapes.push({ t: 'outline', x: x + (w - a) / 2, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+    };
+
+    // Tła, przycięte do zaokrąglonego konturu
+    const outline = { x: x0, y: top, w: tableW, h: bottom - top, r: RADIUS };
+    shapes.push(Object.assign({ t: 'clip' }, outline));
+    days.forEach((iso, r) => rect(x0, top + headH + r * rowH, tableW, rowH, COLORS.rows[r % 2]));
     rect(x0, top, tableW, headH, COLORS.head);
     text(x0 + 2, top + headH / 2, 'Data', 3.4, { bold: true });
 
     const lines = [x0, x0 + dateW];
-    const inner = [];
     let x = x0 + dateW;
     state.categories.forEach((cat, i) => {
       const w = unit * weight(cat);
@@ -103,20 +116,20 @@
         const { lines: ls, size: hs } = heads[i];
         ls.forEach((l, k) => text(x + w / 2, top + headH / 2 + (k - (ls.length - 1) / 2) * hs * 1.2, l, hs, { bold: true, align: 'center' }));
       }
-      // Trening: nazwa po lewej, osobna kratka po prawej
+      // Trening: nazwa po lewej, kwadrat po prawej
       const boxW = cat.type === 'training' ? Math.min(w * 0.36, 14) : 0;
       days.forEach((iso, r) => {
         const y = top + headH + r * rowH;
         const active = M.isActive(cat, iso);
-        if (!active) rect(x, y, w, rowH, COLORS.off);
+        if (!active) rect(x, y, w, rowH, COLORS.off[r % 2]);
         else if (boxW) {
           const labelW = w - boxW - 2;
           const label = M.labelFor(cat, iso).trim();
           let s = size;
           while (s > 2 && measure(label, s, false) > labelW) s -= 0.1;
           text(x + 1, y + rowH / 2, truncate(label, s, false, labelW), s);
-          inner.push([x + w - boxW, y, y + rowH]);
-        }
+          tickBox(x + w - boxW, y, boxW);
+        } else tickBox(x, y, w);
         cells.push({ x, y, w, h: rowH, iso, cat: cat.id, active });
       });
       x += w;
@@ -133,18 +146,16 @@
       text(x0 + dateW - 2, y + rowH / 2, M.DAY_NAMES[dow], size, { align: 'right', color: COLORS.muted });
       cells.push({ x: x0, y, w: dateW, h: rowH, iso, cat: null, active: true });
       // Mocniejsza linia na początku tygodnia
-      line(x0, y, x0 + tableW, y, r === 0 || dow === 0 ? 0.4 : 0.15, r === 0 || dow === 0 ? COLORS.ink : COLORS.grid);
+      const strong = r === 0 || dow === 0;
+      line(x0, y, x0 + tableW, y, strong ? 0.35 : 0.12, strong ? COLORS.week : COLORS.row);
     });
-    inner.forEach(([ix, y1, y2]) => line(ix, y1, ix, y2, 0.15));
-    lines.forEach((lx, i) => {
-      const edge = i === 0 || i === lines.length - 1;
-      line(lx, top, lx, bottom, edge ? 0.4 : 0.2, edge ? COLORS.ink : COLORS.grid);
-    });
-    line(x0, top, x0 + tableW, top, 0.4, COLORS.ink);
-    line(x0, bottom, x0 + tableW, bottom, 0.4, COLORS.ink);
+    // Podział kolumn; pierwsza i ostatnia krawędź należą do konturu
+    lines.slice(1, -1).forEach((lx) => line(lx, top, lx, bottom, 0.35, COLORS.column));
+    shapes.push({ t: 'unclip' });
+    shapes.push(Object.assign({ t: 'outline', lw: 0.45, color: COLORS.border }, outline));
 
     // Legenda
-    rect(x0, bottom + 2.2, 3.4, 3, COLORS.off);
+    rect(x0, bottom + 2.2, 3.4, 3, COLORS.off[0]);
     text(x0 + 4.6, bottom + 3.7, 'dzień wolny', 2.8, { color: COLORS.muted });
 
     return { W, H, shapes, cells };
@@ -160,14 +171,23 @@
   function toSvg(page) {
     const svg = el('svg', { viewBox: `0 0 ${page.W} ${page.H}`, 'font-family': FONT });
     svg.append(el('rect', { x: 0, y: 0, width: page.W, height: page.H, fill: '#fff' }));
+    let into = svg;
     for (const s of page.shapes) {
-      if (s.t === 'rect') svg.append(el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: s.fill }));
-      else if (s.t === 'line') svg.append(el('line', { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: s.color, 'stroke-width': s.w, 'stroke-linecap': 'square' }));
+      const round = { x: s.x, y: s.y, width: s.w, height: s.h, rx: s.r };
+      if (s.t === 'clip') {
+        const clip = el('clipPath', { id: 'table-clip' });
+        clip.append(el('rect', round));
+        into = el('g', { 'clip-path': 'url(#table-clip)' });
+        svg.append(clip, into);
+      } else if (s.t === 'unclip') into = svg;
+      else if (s.t === 'outline') into.append(el('rect', Object.assign(round, { fill: s.fill || 'none', stroke: s.color, 'stroke-width': s.lw })));
+      else if (s.t === 'rect') into.append(el('rect', { x: s.x, y: s.y, width: s.w, height: s.h, fill: s.fill }));
+      else if (s.t === 'line') into.append(el('line', { x1: s.x1, y1: s.y1, x2: s.x2, y2: s.y2, stroke: s.color, 'stroke-width': s.w, 'stroke-linecap': 'square' }));
       else {
         const t = el('text', { x: s.x, y: s.y, 'font-size': s.size, fill: s.color, 'font-weight': s.bold ? 700 : 400, 'text-anchor': { left: 'start', center: 'middle', right: 'end' }[s.align] });
         if (s.vertical) t.setAttribute('transform', `rotate(-90 ${s.x} ${s.y})`);
         t.textContent = s.text;
-        svg.append(t);
+        into.append(t);
       }
     }
     return svg;

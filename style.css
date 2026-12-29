@@ -72,12 +72,18 @@ button:disabled { opacity: .4; cursor: default; }
 #paper svg { max-width: 100%; max-height: 100%; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .22); }
 .paper-error { margin-top: 20vh; color: var(--muted); }
 .hit { fill: transparent; cursor: pointer; }
+.hit.target { stroke: var(--accent); stroke-width: .3; fill: rgb(36 71 107 / .05); }
+.hit.picked { fill: rgb(36 71 107 / .3); }
 .hit:hover { fill: rgb(36 71 107 / .14); }
 
 #popover { position: fixed; inset: auto; margin: 0; width: 230px; padding: 12px; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
 #popover > * + * { margin-top: 8px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chips button { padding: 3px 8px; font-size: 13px; }
+.chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chips input { width: 84px; padding: 3px 8px; font-size: 13px; }
+.brush { margin-top: 10px; }
+.brush .chips { margin-top: 6px; }
 .off-button { width: 100%; background: var(--off); border-color: var(--off); color: var(--off-ink); }
 #toast { position: fixed; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 6px; background: var(--ink); color: #fff; }
 #toast button { background: transparent; border-color: #777; }

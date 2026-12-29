@@ -42,7 +42,8 @@
 
   <aside class="preview" aria-label="Podgląd">
     <div class="toolbar">
-      <p class="note">Kliknij kratkę, aby zmienić jeden dzień, lub datę, aby wyłączyć cały dzień.</p>
+      <p id="hint" class="note" role="status"></p>
+      <button type="button" id="brush-done" hidden>Zakończ zaznaczanie</button>
       <button type="button" id="clear" hidden></button>
       <button type="button" id="open">Otwórz do druku</button>
       <button type="button" id="download" class="primary">Pobierz PDF</button>

@@ -47,8 +47,24 @@
     const images = new Map();
     const Y = (mm) => (page.H - mm) * PT;
 
+    // Prostokąt z zaokrąglonymi rogami z krzywych Béziera
+    const roundPath = ({ x, y, w, h, r }) => {
+      const p = (px, py) => `${n(px * PT)} ${n(Y(py))}`;
+      const c = r * 0.4477; // odległość punktu kontrolnego od rogu
+      const [x2, y2] = [x + w, y + h];
+      return [
+        `${p(x + r, y)} m ${p(x2 - r, y)} l ${p(x2 - c, y)} ${p(x2, y + c)} ${p(x2, y + r)} c`,
+        `${p(x2, y2 - r)} l ${p(x2, y2 - c)} ${p(x2 - c, y2)} ${p(x2 - r, y2)} c`,
+        `${p(x + r, y2)} l ${p(x + c, y2)} ${p(x, y2 - c)} ${p(x, y2 - r)} c`,
+        `${p(x, y + r)} l ${p(x, y + c)} ${p(x + c, y)} ${p(x + r, y)} c h`,
+      ].join(' ');
+    };
+
     for (const s of page.shapes) {
-      if (s.t === 'rect') {
+      if (s.t === 'clip') ops.push(`q ${roundPath(s)} W n`);
+      else if (s.t === 'unclip') ops.push('Q');
+      else if (s.t === 'outline') ops.push(`${s.fill ? pdfColor(s.fill) + ' rg ' : ''}${pdfColor(s.color)} RG ${n(s.lw * PT)} w ${roundPath(s)} ${s.fill ? 'B' : 'S'}`);
+      else if (s.t === 'rect') {
         ops.push(`${pdfColor(s.fill)} rg ${n(s.x * PT)} ${n(Y(s.y + s.h))} ${n(s.w * PT)} ${n(s.h * PT)} re f`);
       } else if (s.t === 'line') {
         ops.push(`2 J ${pdfColor(s.color)} RG ${n(s.w * PT)} w ${n(s.x1 * PT)} ${n(Y(s.y1))} m ${n(s.x2 * PT)} ${n(Y(s.y2))} l S`);

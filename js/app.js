@@ -15,6 +15,7 @@
   }
   const state = load();
   let page = null;
+  let brush = null; // { cat: id, name }: trening przypisywany klikaniem w podglądzie
 
   function save() {
     try {
@@ -67,6 +68,49 @@
       svg.append(hit);
     }
     box.replaceChildren(svg);
+    markBrush();
+  }
+
+  // --- Przypisywanie treningu do dni ---
+
+  function markBrush() {
+    const cat = brush && state.categories.find((c) => c.id === brush.cat);
+    $('hint').textContent = cat
+      ? `Klikaj dni z treningiem ${brush.name}. Ponowne kliknięcie ustawia dzień wolny.`
+      : 'Kliknij kratkę, aby zmienić jeden dzień, lub datę, aby wyłączyć cały dzień.';
+    $('brush-done').hidden = !cat;
+    document.querySelectorAll('.hit').forEach((e) => {
+      const target = !!cat && e.dataset.cat === cat.id;
+      e.classList.toggle('target', target);
+      e.classList.toggle('picked', target && M.hasTraining(cat, e.dataset.iso, brush.name));
+    });
+  }
+
+  function setBrush(next) {
+    brush = next;
+    renderCategories();
+    markBrush();
+  }
+  $('brush-done').addEventListener('click', () => setBrush(null));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && brush) setBrush(null); });
+
+  function brushRow(cat) {
+    const names = M.trainingNames(cat);
+    const on = brush && brush.cat === cat.id ? brush.name : null;
+    if (on && !names.includes(on)) names.push(on);
+    const input = h('input', {
+      type: 'text', placeholder: 'Inny trening', maxLength: 40, 'aria-label': 'Inny trening', 'data-k': `new-${cat.id}`,
+      onkeydown: (e) => { if (e.key === 'Enter') start(); },
+    });
+    const start = () => { const name = input.value.trim(); if (name) setBrush({ cat: cat.id, name }); };
+    return h('div', { className: 'brush' },
+      h('p', { className: 'note' }, 'Wybierz trening, a potem zaznacz jego dni w podglądzie:'),
+      h('div', { className: 'chips' },
+        ...names.map((name) => h('button', {
+          type: 'button', 'aria-pressed': String(name === on), 'data-k': `b-${name}-${cat.id}`,
+          onclick: () => setBrush(name === on ? null : { cat: cat.id, name }),
+        }, name)),
+        input, h('button', { type: 'button', onclick: start }, 'Wybierz')));
   }
 
   $('paper').addEventListener('click', (e) => {
@@ -75,6 +119,10 @@
     const { iso, cat: id } = hit.dataset;
     const cat = state.categories.find((c) => c.id === id);
     if (!cat) M.toggleDay(state.categories, iso);
+    else if (brush && brush.cat === id) {
+      M.toggleTraining(cat, iso, brush.name);
+      renderCategories();
+    }
     else if (cat.type === 'training') return openPopover(cat, iso, hit.getBoundingClientRect());
     else M.setActive(cat, iso, !M.isActive(cat, iso));
     renderPreview();
@@ -90,7 +138,7 @@
       oninput: () => { M.setActive(cat, iso, true); M.setLabel(cat, iso, input.value); renderPreview(); },
       onkeydown: (e) => { if (e.key === 'Enter') pop.hidePopover(); },
     });
-    const names = [...new Set([...cat.plan, ...Object.values(cat.labels)].map((s) => s.trim()).filter(Boolean))];
+    const names = M.trainingNames(cat);
     const pick = (name) => { M.setActive(cat, iso, true); M.setLabel(cat, iso, name); renderPreview(); pop.hidePopover(); };
     const active = M.isActive(cat, iso);
     pop.replaceChildren(
@@ -139,7 +187,7 @@
         }),
         h('select', {
           'aria-label': 'Typ kategorii', 'data-k': `type-${cat.id}`,
-          onchange: (e) => { cat.type = e.target.value; update(); },
+          onchange: (e) => { cat.type = e.target.value; if (brush && brush.cat === cat.id) brush = null; update(); },
         }, h('option', { value: 'check', selected: cat.type === 'check' }, 'Odhaczanie'),
         h('option', { value: 'training', selected: cat.type === 'training' }, 'Trening')),
         h('button', { type: 'button', className: 'icon', disabled: i === 0, title: 'W lewo', 'aria-label': `Przesuń w lewo: ${label()}`, 'data-k': `up-${cat.id}`, onclick: () => move(i - 1) }, '↑'),
@@ -154,8 +202,8 @@
     if (cat.type === 'training') {
       card.append(h('div', { className: 'plan' }, ...M.DAY_NAMES.map((d, k) => h('label', {}, d, h('input', {
         type: 'text', value: cat.plan[k], disabled: !cat.days[k], maxLength: 40, 'data-k': `p${k}-${cat.id}`,
-        oninput: (e) => { cat.plan[k] = e.target.value; renderPreview(); },
-      })))));
+        oninput: (e) => { cat.plan[k] = e.target.value; card.querySelector('.brush').replaceWith(brushRow(cat)); renderPreview(); },
+      })))), brushRow(cat));
     }
     return card;
   }
@@ -165,7 +213,7 @@
     $('categories').replaceChildren(...state.categories.map(categoryCard));
     $('add').disabled = state.categories.length >= M.MAX_CATEGORIES;
     if (key) {
-      const again = document.querySelector(`[data-k="${key}"]`);
+      const again = document.querySelector(`[data-k="${CSS.escape(key)}"]`);
       if (again) again.focus();
     }
   }
@@ -178,6 +226,7 @@
   let undoTimer;
   function remove(i) {
     const [cat] = state.categories.splice(i, 1);
+    if (brush && brush.cat === cat.id) brush = null;
     update();
     clearTimeout(undoTimer);
     const toast = $('toast');

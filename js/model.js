@@ -73,6 +73,23 @@
     else cat.labels[iso] = text;
   }
 
+  const hasTraining = (cat, iso, name) => isActive(cat, iso) && labelFor(cat, iso).trim() === name;
+
+  /** Zaznacza dzień jako dany trening, a ponownie kliknięty odznacza (dzień wolny). */
+  function toggleTraining(cat, iso, name) {
+    if (hasTraining(cat, iso, name)) {
+      setActive(cat, iso, false);
+      delete cat.labels[iso];
+    } else {
+      setActive(cat, iso, true);
+      setLabel(cat, iso, name);
+    }
+  }
+
+  /** Nazwy użyte w planie tygodnia i w pojedynczych dniach. */
+  const trainingNames = (cat) =>
+    [...new Set([...cat.plan, ...Object.values(cat.labels)].map((s) => s.trim()).filter(Boolean))];
+
   /** Klik w datę: cały dzień wolny, a gdy już jest wolny, powrót do planu tygodnia. */
   function toggleDay(categories, iso) {
     if (categories.some((c) => isActive(c, iso))) categories.forEach((c) => setActive(c, iso, false));
@@ -133,7 +150,7 @@
   window.HP = window.HP || {};
   window.HP.model = {
     DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, parseIso, weekday, monthRange, periodDays, periodTitle,
-    newCategory, isActive, labelFor, setActive, setLabel, toggleDay, clearExceptions, countExceptions,
+    newCategory, isActive, labelFor, setActive, setLabel, hasTraining, toggleTraining, trainingNames, toggleDay, clearExceptions, countExceptions,
     defaultMonth, defaultState, restore,
   };
 })();

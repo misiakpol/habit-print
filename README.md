@@ -10,8 +10,9 @@ Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą 
 ## Jak działa
 
 - **Okres:** cały miesiąc albo zakres dat (do 45 dni).
-- **Kategorie:** „Odhaczanie” (pusta kratka) albo „Trening” (nazwa treningu i kratka obok).
+- **Kategorie:** „Odhaczanie” (kwadrat do odhaczenia) albo „Trening” (nazwa treningu i kwadrat obok).
 - **Dni wolne:** dni tygodnia i przełącznik weekendów dla każdej kategorii. Na wydruku mają jasnoczerwone tło.
+- **Treningi:** plan tygodnia, a do tego wybór treningu i zaznaczanie jego dni w podglądzie.
 - **Pojedyncze dni:** kliknij kratkę w podglądzie. Kliknięcie daty wyłącza cały dzień.
 
 ## Kod
