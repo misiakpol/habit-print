@@ -81,9 +81,11 @@
     const footH = 6;
     const top = MARGIN + titleH;
     const sumH = state.summary ? 8 : 0;
-    const rowH = Math.min((H - top - MARGIN - footH - headH - sumH) / days.length, 9);
+    const tokenH = state.categories.some((c) => c.tokens) ? 10 : 0;
+    const rowH = Math.min((H - top - MARGIN - footH - headH - sumH - tokenH) / days.length, 9);
     const daysEnd = top + headH + rowH * days.length;
-    const bottom = daysEnd + sumH;
+    const sumTop = daysEnd + tokenH;
+    const bottom = sumTop + sumH;
     const size = Math.min(3.5, rowH * 0.62);
 
     const { title, period: periodText } = M.titleInfo(state);
@@ -116,9 +118,13 @@
     shapes.push(Object.assign({ t: 'clip' }, outline));
     days.forEach((iso, r) => rect(x0, top + headH + r * rowH, tableW, rowH, COLORS.rows[r % 2]));
     rect(x0, top, tableW, headH, COLORS.head);
+    if (tokenH) {
+      rect(x0, daysEnd, tableW, tokenH, COLORS.rows[1]);
+      text(x0 + 2, daysEnd + tokenH / 2, 'Żetony', 3.4, { bold: true });
+    }
     if (state.summary) {
-      rect(x0, daysEnd, tableW, sumH, COLORS.head);
-      text(x0 + 2, daysEnd + sumH / 2, 'Razem', 3.4, { bold: true });
+      rect(x0, sumTop, tableW, sumH, COLORS.head);
+      text(x0 + 2, sumTop + sumH / 2, 'Razem', 3.4, { bold: true });
     }
     text(x0 + 2, top + headH / 2, 'Data', 3.4, { bold: true });
 
@@ -151,6 +157,17 @@
         } else tickBoxes(x, y, w, cat);
         cells.push({ x, y, w, h: rowH, iso, cat: cat.id, active });
       });
+      // Żetony: kółka do zamalowania, gdy wykorzystasz np. cheat day
+      if (cat.tokens) {
+        const name = cat.tokenName.trim();
+        const ns = Math.max(2, Math.min(2.8, (2.8 * (w - 1.2)) / Math.max(measure(name, 2.8, false), 0.1)));
+        text(x + w / 2, daysEnd + 2.6, truncate(name, ns, false, w - 1), ns, { align: 'center', color: COLORS.muted });
+        const units = cat.tokens + (cat.tokens - 1) * 0.3;
+        const a = Math.min(4, ((w - 1.2) / units));
+        for (let k = 0; k < cat.tokens; k++) {
+          shapes.push({ t: 'outline', x: x + (w - a * units) / 2 + k * a * 1.3, y: daysEnd + (name ? 6.8 : tokenH / 2) - a / 2, w: a, h: a, r: a / 2, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+        }
+      }
       // Podsumowanie: miejsce na wynik i liczba wszystkich kratek (lub dni, gdy kratki są wyłączone)
       const goal = days.filter((iso) => M.isActive(cat, iso)).length * (state.boxes ? cat.boxes : 1);
       if (state.summary && goal) {
@@ -158,8 +175,8 @@
         const gx = x + (w - group) / 2;
         const str = `/ ${goal}`;
         const gs = Math.min(3.3, (3.3 * group * 0.5) / measure(str, 3.3, true));
-        line(gx, daysEnd + sumH * 0.72, gx + group * 0.46, daysEnd + sumH * 0.72, 0.2, COLORS.box);
-        text(gx + group, daysEnd + sumH / 2, str, gs, { bold: true, align: 'right' });
+        line(gx, sumTop + sumH * 0.72, gx + group * 0.46, sumTop + sumH * 0.72, 0.2, COLORS.box);
+        text(gx + group, sumTop + sumH / 2, str, gs, { bold: true, align: 'right' });
       }
       x += w;
       lines.push(x);
@@ -179,7 +196,8 @@
       line(x0, y, x0 + tableW, y, strong ? 0.35 : 0.12, strong ? COLORS.week : COLORS.row);
     });
     dividers.forEach(([dx, y]) => line(dx, y, dx, y + rowH, 0.15, COLORS.column));
-    if (state.summary) line(x0, daysEnd, x0 + tableW, daysEnd, 0.35, COLORS.week);
+    if (tokenH) line(x0, daysEnd, x0 + tableW, daysEnd, 0.35, COLORS.week);
+    if (state.summary) line(x0, sumTop, x0 + tableW, sumTop, 0.35, COLORS.week);
     // Podział kolumn; pierwsza i ostatnia krawędź należą do konturu
     lines.slice(1, -1).forEach((lx) => line(lx, top, lx, bottom, 0.35, COLORS.column));
     shapes.push({ t: 'unclip' });

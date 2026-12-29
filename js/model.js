@@ -5,6 +5,7 @@
   const DAY_NAMES = ['pn', 'wt', 'śr', 'cz', 'pt', 'sb', 'nd'];
   const MAX_DAYS = 45;
   const MAX_CATEGORIES = 20;
+  const MAX_TOKENS = 6; // żetonów na okres, np. 2 cheat daye
   const MAX_BOXES = 4; // kratek na dzień w jednej kategorii
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -112,6 +113,7 @@
       id: newId(), name: '', type: 'check',
       days: Array(7).fill(true), plan: Array(7).fill(''),
       exceptions: {}, labels: {}, boxes: 1, marks: Array(MAX_BOXES).fill(''), // podpisy kratek, np. R i W
+      tokens: 0, tokenName: '',
     }, over);
   }
 
@@ -203,6 +205,8 @@
       s.summary = s.summary !== false;
       s.categories.forEach((c) => {
         if (!(Number.isInteger(c.boxes) && c.boxes >= 1 && c.boxes <= MAX_BOXES)) c.boxes = 1;
+        if (!(Number.isInteger(c.tokens) && c.tokens >= 0 && c.tokens <= MAX_TOKENS)) c.tokens = 0;
+        c.tokenName = typeof c.tokenName === 'string' ? c.tokenName.slice(0, 14) : '';
         const marks = Array.isArray(c.marks) ? c.marks : [];
         c.marks = Array.from({ length: MAX_BOXES }, (_, i) => (typeof marks[i] === 'string' ? marks[i].slice(0, 2) : ''));
       });
@@ -214,7 +218,7 @@
 
   window.HP = window.HP || {};
   window.HP.model = {
-    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, parseIso, weekday, monthRange, periodDays, nextPeriod, periodTitle, titleInfo,
+    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, MAX_TOKENS, parseIso, weekday, monthRange, periodDays, nextPeriod, periodTitle, titleInfo,
     newCategory, isActive, labelFor, setActive, setLabel, hasTraining, toggleTraining, trainingNames, toggleDay, clearExceptions, countExceptions,
     defaultMonth, defaultState, restore,
   };

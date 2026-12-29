@@ -130,11 +130,24 @@
     const r = M.restore(JSON.stringify(s));
     eq([r.summary, r.categories[0].marks, r.categories[1].marks], [true, ['', '', '', ''], ['RA', '', '', '']]);
   });
+  await test('żetony: kółka i nazwa tylko tam, gdzie ustawione', () => {
+    const s = M.defaultState(new Date(2026, 11, 29));
+    const { days } = M.periodDays(s.period);
+    const build = () => L.build(s, days).shapes;
+    const circles = () => build().filter((q) => q.t === 'outline' && q.r === q.w / 2).length;
+    const has = (x) => build().some((q) => q.text === x);
+    eq([circles(), has('Żetony')], [0, false]);
+    Object.assign(s.categories[4], { tokens: 2, tokenName: 'Cheat' });
+    eq([circles(), has('Żetony'), has('Cheat')], [2, true, true]);
+    s.boxes = false;
+    eq(circles(), 2);
+    for (const bad of [undefined, -1, 99, '2']) { s.categories[4].tokens = bad; eq(M.restore(JSON.stringify(s)).categories[4].tokens, 0); }
+  });
   await test('układ mieści się na stronie w skrajnych przypadkach', () => {
     for (const orientation of ['portrait', 'landscape']) for (const n of [0, 1, 8, 20]) for (const to of ['2027-01-01', '2027-02-14']) {
       const s = M.defaultState(new Date());
       Object.assign(s, { orientation, title: 'Bardzo długi tytuł '.repeat(6), period: range('2027-01-01', to) });
-      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, boxes: 1 + (i % 4), marks: ['WW', 'R', '1', '2'], type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
+      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, boxes: 1 + (i % 4), marks: ['WW', 'R', '1', '2'], tokens: i % 7, tokenName: 'Bardzo długa', type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
       const p = L.build(s, M.periodDays(s.period).days);
       for (const q of p.shapes) {
         if (q.t === 'unclip') continue;

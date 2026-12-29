@@ -81,7 +81,8 @@ details .row { margin: 8px 0 0; }
 .card-options { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; color: var(--muted); }
 .card-options label, .marks { display: flex; align-items: center; gap: 6px; }
 .card-options select { width: auto; padding: 3px 6px; }
-.marks input { width: 36px; padding: 3px; text-align: center; }
+.card-options .token-name { width: 110px; padding: 3px 8px; }
+.card-options .marks input { width: 36px; padding: 3px; text-align: center; }
 .plan { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
 .plan label { color: var(--muted); font-size: 12px; }
 .plan input { padding: 4px; font-size: 12px; }

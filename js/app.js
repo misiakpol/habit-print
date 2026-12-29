@@ -235,6 +235,16 @@
           }))));
       }
     }
+    options.append(h('label', {}, 'Żetony na okres', h('select', {
+      'data-k': `t-${cat.id}`, title: 'Np. 2 cheat daye w miesiącu: kółka do zamalowania na dole kartki',
+      onchange: (e) => { cat.tokens = Number(e.target.value); update(); },
+    }, ...Array.from({ length: M.MAX_TOKENS + 1 }, (_, k) => h('option', { value: k, selected: cat.tokens === k }, k ? String(k) : 'brak')))));
+    if (cat.tokens) {
+      options.append(h('label', {}, 'Nazwa żetonu', h('input', {
+        type: 'text', className: 'token-name', value: cat.tokenName, placeholder: 'np. Cheat', maxLength: 14, 'data-k': `tn-${cat.id}`,
+        oninput: (e) => { cat.tokenName = e.target.value; renderPreview(); },
+      })));
+    }
     card.append(options);
     if (cat.type === 'training') {
       card.append(h('div', { className: 'plan' }, ...M.DAY_NAMES.map((d, k) => h('label', {}, d, h('input', {
