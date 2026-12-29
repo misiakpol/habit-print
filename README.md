@@ -5,7 +5,7 @@ Generator miesięcznej listy do fizycznego odhaczania. Tworzy PDF A4 na jednej s
 ## Uruchomienie
 
 Otwórz `index.html` w Edge, Chrome lub Firefox. Bez instalacji i internetu.
-Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą między przeglądarkami.
+Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą między przeglądarkami, chyba że zapiszesz kartę na koncie.
 
 ## Jak działa
 
@@ -22,4 +22,5 @@ Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą 
 - `js/layout.js`: układ strony w mm, wspólny dla podglądu i PDF
 - `js/pdf.js`: zapis PDF bez bibliotek
 - `js/app.js`: interfejs
+- `js/cloud.js`, `js/cards.js`: konta i karty (Supabase), konfiguracja w `docs/KONTA.md`
 - `tests.html`: testy, uruchamiane przez otwarcie w przeglądarce

@@ -18,6 +18,7 @@
   let brush = null; // { cat: id, name }: trening przypisywany klikaniem w podglądzie
 
   function save() {
+    if (window.HP.onChange) window.HP.onChange();
     try {
       localStorage.setItem(KEY, JSON.stringify(state));
       $('save-note').textContent = 'Zmiany zapisują się w tej przeglądarce.';
@@ -290,6 +291,26 @@
   $('open').addEventListener('click', () => withPdf((url) => {
     if (!window.open(url, '_blank')) $('pdf-error').textContent = 'Przeglądarka zablokowała nową kartę. Użyj „Pobierz PDF”.';
   }));
+
+  /** Podmienia całą listę, np. na kartę z konta. */
+  function replaceState(next) {
+    brush = null;
+    Object.assign(state, next);
+    renderPeriod();
+    update();
+  }
+  const withoutIds = (s) => JSON.stringify(s, (k, v) => (k === 'id' ? undefined : v));
+  window.HP.app = {
+    /** Czy lista jest nietkniętą listą startową. */
+    isDefault: () => withoutIds(state) === withoutIds(M.defaultState(new Date())),
+    json: () => JSON.stringify(state),
+    apply: (data) => {
+      const next = M.restore(JSON.stringify(data));
+      if (next) replaceState(next);
+      return !!next;
+    },
+    reset: () => replaceState(M.defaultState(new Date())),
+  };
 
   renderPeriod();
   update();

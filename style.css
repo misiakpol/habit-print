@@ -50,6 +50,14 @@ button:disabled { opacity: .4; cursor: default; }
 .segmented input:checked + span { background: var(--accent); color: #fff; }
 .segmented input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: -4px; outline-color: currentColor; }
 
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 10px; }
+#card-tools .row { gap: 6px; margin: 0; }
+#signed-out button { margin-top: 10px; }
+#card-status:not(:empty) { margin: 10px 0; }
+details { margin-top: 12px; }
+summary { cursor: pointer; color: var(--muted); }
+details .row { margin: 8px 0 0; }
+
 #categories { list-style: none; margin: 0 0 12px; padding: 0; border-top: 1px solid var(--line); }
 .card { padding: 12px 0; border-bottom: 1px solid var(--line); }
 .card-head { display: flex; gap: 4px; }
