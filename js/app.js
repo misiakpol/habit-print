@@ -40,12 +40,19 @@
 
   // --- Podgląd ---
 
+  /** Miesiąc przycisku „Obecny/Następny miesiąc”, liczony od dzisiaj. */
+  const presetMonth = (button) => M.monthFrom(new Date(), Number(button.dataset.month));
+
   function renderPreview() {
     save();
     const { days, error } = M.periodDays(state.period);
     const box = $('paper');
     $('period-error').textContent = error || '';
-    $('download').disabled = $('open').disabled = $('next').disabled = !!error;
+    $('download').disabled = $('open').disabled = !!error;
+    document.querySelectorAll('[data-step]').forEach((b) => { b.disabled = !!error; });
+    document.querySelectorAll('[data-month]').forEach((b) => {
+      b.setAttribute('aria-pressed', String(state.period.mode === 'month' && state.period.month === presetMonth(b)));
+    });
     const count = M.countExceptions(state.categories, days);
     $('clear').hidden = !count;
     $('clear').textContent = `Usuń ręczne zmiany (dni: ${count})`;
@@ -172,7 +179,11 @@
     $('title').value = state.title;
     $('boxes').checked = state.boxes;
     $('summary').checked = state.summary;
-    $('next').textContent = p.mode === 'month' ? 'Następny miesiąc' : 'Następny okres';
+    document.querySelectorAll('[data-step]').forEach((b) => {
+      const back = b.dataset.step === '-1';
+      b.title = p.mode === 'month' ? (back ? 'Miesiąc wcześniej' : 'Miesiąc później') : (back ? 'Poprzedni okres' : 'Następny okres');
+      b.setAttribute('aria-label', b.title);
+    });
   }
 
   // Zwinięte kategorie to ustawienie tego urządzenia, nie karty
@@ -311,11 +322,16 @@
   }
   $('boxes').addEventListener('change', (e) => { state.boxes = e.target.checked; update(); });
   $('summary').addEventListener('change', (e) => { state.summary = e.target.checked; renderPreview(); });
-  $('next').addEventListener('click', () => {
-    state.period = M.nextPeriod(state.period);
+  document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
+    state.period = M.shiftPeriod(state.period, Number(b.dataset.step));
     renderPeriod();
     renderPreview();
-  });
+  }));
+  document.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => {
+    Object.assign(state.period, { mode: 'month', month: presetMonth(b) });
+    renderPeriod();
+    renderPreview();
+  }));
   $('title').addEventListener('input', (e) => { state.title = e.target.value; renderPreview(); });
   document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => {
     const input = $('title');

@@ -65,7 +65,11 @@ details .row { margin: 8px 0 0; }
 .section-head { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .section-head h2 { margin: 0 auto 0 0; }
 .section-head button { padding: 3px 8px; font-size: 13px; }
-#next { margin-bottom: 12px; }
+.presets { margin-bottom: 10px; }
+.period-row { display: flex; align-items: flex-end; gap: 6px; margin-bottom: 12px; }
+.period-row .row { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 6px; margin: 0; }
+.period-row .field { min-width: 0; }
+.step { padding: 6px 11px; }
 .icon { padding: 6px 8px; border-color: transparent; }
 .card-days { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
 .days { display: flex; gap: 3px; }

@@ -40,14 +40,16 @@
     return { days, error: null };
   }
 
-  /** Następny miesiąc albo następny zakres tej samej długości. */
-  function nextPeriod(period) {
+  /** Miesiąc odległy o tyle miesięcy od podanej daty, np. 2027-01. */
+  const monthFrom = (date, offset) => toIso(new Date(date.getFullYear(), date.getMonth() + offset, 1)).slice(0, 7);
+
+  /** Sąsiedni miesiąc albo zakres tej samej długości: step 1 = następny, -1 = poprzedni. */
+  function shiftPeriod(period, step) {
     if (period.mode === 'month') {
-      const [y, m] = period.month.split('-').map(Number);
-      return Object.assign({}, period, { month: toIso(new Date(y, m, 1)).slice(0, 7) });
+      return Object.assign({}, period, { month: monthFrom(parseIso(period.month + '-01'), step) });
     }
     const shift = (iso, days) => { const d = parseIso(iso); d.setDate(d.getDate() + days); return toIso(d); };
-    const length = periodDays(period).days.length;
+    const length = step * periodDays(period).days.length;
     return Object.assign({}, period, { from: shift(period.from, length), to: shift(period.to, length) });
   }
 
@@ -163,8 +165,7 @@
 
   /** Pod koniec miesiąca (od 20.) domyślnie proponujemy następny. */
   function defaultMonth(now) {
-    const d = new Date(now.getFullYear(), now.getMonth() + (now.getDate() >= 20 ? 1 : 0), 1);
-    return toIso(d).slice(0, 7);
+    return monthFrom(now, now.getDate() >= 20 ? 1 : 0);
   }
 
   function defaultState(now) {
@@ -218,7 +219,7 @@
 
   window.HP = window.HP || {};
   window.HP.model = {
-    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, MAX_TOKENS, parseIso, weekday, monthRange, periodDays, nextPeriod, periodTitle, titleInfo,
+    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, MAX_TOKENS, parseIso, weekday, monthRange, periodDays, monthFrom, shiftPeriod, periodTitle, titleInfo,
     newCategory, isActive, labelFor, setActive, setLabel, hasTraining, toggleTraining, trainingNames, toggleDay, clearExceptions, countExceptions,
     defaultMonth, defaultState, restore,
   };

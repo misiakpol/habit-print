@@ -116,8 +116,10 @@
     s.summary = false;
     eq(texts().includes('Razem'), false);
   });
-  await test('następny okres', () => {
-    const next = (p) => { const n = M.nextPeriod(p); return p.mode === 'month' ? n.month : [n.from, n.to]; };
+  await test('następny i poprzedni okres', () => {
+    const next = (p, step = 1) => { const n = M.shiftPeriod(p, step); return p.mode === 'month' ? n.month : [n.from, n.to]; };
+    eq([next({ mode: 'month', month: '2027-01' }, -1), next(range('2027-01-21', '2027-02-24'), -1)], ['2026-12', ['2026-12-17', '2027-01-20']]);
+    eq([M.monthFrom(new Date(2026, 11, 31), 0), M.monthFrom(new Date(2026, 11, 31), 1), M.monthFrom(new Date(2027, 0, 31), 1)], ['2026-12', '2027-01', '2027-02']);
     eq([next({ mode: 'month', month: '2026-12' }), next({ mode: 'month', month: '2027-01' })], ['2027-01', '2027-02']);
     eq(next(range('2026-12-17', '2027-01-20')), ['2027-01-21', '2027-02-24']);
     eq(next(range('2027-03-22', '2027-03-28')), ['2027-03-29', '2027-04-04']); // zmiana czasu

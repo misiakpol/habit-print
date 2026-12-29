@@ -9,7 +9,7 @@ Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą 
 
 ## Jak działa
 
-- **Okres:** cały miesiąc albo zakres dat (do 45 dni).
+- **Okres:** cały miesiąc albo zakres dat (do 45 dni). Przyciski wybierają obecny lub następny miesiąc, a strzałki przesuwają okres.
 - **Kategorie:** „Odhaczanie” (kwadrat do odhaczenia) albo „Trening” (nazwa treningu i kwadrat obok).
 - **Dni wolne:** dni tygodnia i przełącznik weekendów dla każdej kategorii. Na wydruku mają jasnoczerwone tło.
 - **Treningi:** plan tygodnia, a do tego wybór treningu i zaznaczanie jego dni w podglądzie.

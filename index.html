@@ -52,12 +52,19 @@
           <label><input type="radio" name="orientation" value="landscape"><span>Poziomo</span></label>
         </div>
       </div>
-      <div id="month-fields" class="row"><label class="field">Miesiąc<input type="month" id="month"></label></div>
-      <div id="range-fields" class="row" hidden>
-        <label class="field">Od<input type="date" id="from"></label>
-        <label class="field">Do<input type="date" id="to"></label>
+      <div class="chips presets" role="group" aria-label="Szybki wybór">
+        <button type="button" data-month="0">Obecny miesiąc</button>
+        <button type="button" data-month="1">Następny miesiąc</button>
       </div>
-      <button type="button" id="next">Następny miesiąc</button>
+      <div class="period-row">
+        <button type="button" class="step" data-step="-1">‹</button>
+        <div id="month-fields" class="row"><label class="field">Miesiąc<input type="month" id="month"></label></div>
+        <div id="range-fields" class="row" hidden>
+          <label class="field">Od<input type="date" id="from"></label>
+          <label class="field">Do<input type="date" id="to"></label>
+        </div>
+        <button type="button" class="step" data-step="1">›</button>
+      </div>
       <p id="period-error" class="error" role="alert"></p>
       <label class="field">Tytuł (opcjonalnie)<input type="text" id="title" maxlength="80" placeholder="np. Leki – {MMMM YYYY}"></label>
       <div class="chips insert" role="group" aria-label="Wstaw do tytułu">
