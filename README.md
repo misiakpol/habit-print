@@ -15,6 +15,8 @@ Ustawienia zapisują się w przeglądarce (localStorage), więc nie przechodzą 
 - **Treningi:** plan tygodnia, a do tego wybór treningu i zaznaczanie jego dni w podglądzie.
 - **Kratki do odhaczania:** można je wyłączyć pod tytułem, wtedy pola są puste.
 - **Kilka kratek na dzień:** od 1 do 4 w każdej kategorii, np. leki rano i wieczorem.
+- **Podpisy kratek:** do 2 znaków, np. R i W, gdy kratek jest więcej niż jedna.
+- **Podsumowanie:** miejsce na wynik i liczba kratek pod każdą kategorią.
 - **Zmienne w tytule:** np. `{MMMM YYYY}`, a dla ostatniego dnia okresu `{do:DD.MM}`.
 - **Pojedyncze dni:** kliknij kratkę w podglądzie. Kliknięcie daty wyłącza cały dzień.
 

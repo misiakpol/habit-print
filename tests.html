@@ -105,11 +105,36 @@
     eq(t('{imię} {} {MMMM'), ['{imię} {} {MMMM', 'Styczeń 2027']);
     eq(t(''), ['', 'Styczeń 2027']);
   });
+  await test('podsumowanie liczy kratki, a bez kratek dni', () => {
+    const s = M.defaultState(new Date(2026, 11, 29));
+    const { days } = M.periodDays(s.period);
+    s.categories = [M.newCategory({ name: 'Leki', boxes: 2, marks: ['R', 'W', '', ''], days: [1, 1, 1, 1, 1, 0, 0].map(Boolean) })];
+    const texts = () => L.build(s, days).shapes.filter((q) => q.t === 'text').map((q) => q.text);
+    eq([texts().includes('/ 42'), texts().filter((x) => x === 'R').length, texts().filter((x) => x === 'W').length], [true, 21, 21]);
+    s.boxes = false;
+    eq([texts().includes('/ 21'), texts().includes('R')], [true, false]);
+    s.summary = false;
+    eq(texts().includes('Razem'), false);
+  });
+  await test('następny okres', () => {
+    const next = (p) => { const n = M.nextPeriod(p); return p.mode === 'month' ? n.month : [n.from, n.to]; };
+    eq([next({ mode: 'month', month: '2026-12' }), next({ mode: 'month', month: '2027-01' })], ['2027-01', '2027-02']);
+    eq(next(range('2026-12-17', '2027-01-20')), ['2027-01-21', '2027-02-24']);
+    eq(next(range('2027-03-22', '2027-03-28')), ['2027-03-29', '2027-04-04']); // zmiana czasu
+  });
+  await test('starszy zapis dostaje podpisy i podsumowanie', () => {
+    const s = M.defaultState(new Date());
+    delete s.summary;
+    delete s.categories[0].marks;
+    s.categories[1].marks = ['RANO', 5];
+    const r = M.restore(JSON.stringify(s));
+    eq([r.summary, r.categories[0].marks, r.categories[1].marks], [true, ['', '', '', ''], ['RA', '', '', '']]);
+  });
   await test('układ mieści się na stronie w skrajnych przypadkach', () => {
     for (const orientation of ['portrait', 'landscape']) for (const n of [0, 1, 8, 20]) for (const to of ['2027-01-01', '2027-02-14']) {
       const s = M.defaultState(new Date());
       Object.assign(s, { orientation, title: 'Bardzo długi tytuł '.repeat(6), period: range('2027-01-01', to) });
-      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, boxes: 1 + (i % 4), type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
+      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, boxes: 1 + (i % 4), marks: ['WW', 'R', '1', '2'], type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
       const p = L.build(s, M.periodDays(s.period).days);
       for (const q of p.shapes) {
         if (q.t === 'unclip') continue;

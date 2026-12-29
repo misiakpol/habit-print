@@ -57,6 +57,7 @@
         <label class="field">Od<input type="date" id="from"></label>
         <label class="field">Do<input type="date" id="to"></label>
       </div>
+      <button type="button" id="next">Następny miesiąc</button>
       <p id="period-error" class="error" role="alert"></p>
       <label class="field">Tytuł (opcjonalnie)<input type="text" id="title" maxlength="80" placeholder="np. Leki – {MMMM YYYY}"></label>
       <div class="chips insert" role="group" aria-label="Wstaw do tytułu">
@@ -78,10 +79,15 @@
         </dl>
       </details>
       <label class="option"><input type="checkbox" id="boxes">Kratki do odhaczania</label>
+      <label class="option"><input type="checkbox" id="summary">Podsumowanie na dole</label>
     </section>
 
     <section aria-labelledby="cat-h">
-      <h2 id="cat-h">Kategorie</h2>
+      <div class="section-head">
+        <h2 id="cat-h">Kategorie</h2>
+        <button type="button" id="fold-all">Zwiń wszystkie</button>
+        <button type="button" id="unfold-all">Rozwiń wszystkie</button>
+      </div>
       <ul id="categories"></ul>
       <button type="button" id="add">+ Dodaj kategorię</button>
     </section>

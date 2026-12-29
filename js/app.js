@@ -45,7 +45,7 @@
     const { days, error } = M.periodDays(state.period);
     const box = $('paper');
     $('period-error').textContent = error || '';
-    $('download').disabled = $('open').disabled = !!error;
+    $('download').disabled = $('open').disabled = $('next').disabled = !!error;
     const count = M.countExceptions(state.categories, days);
     $('clear').hidden = !count;
     $('clear').textContent = `Usuń ręczne zmiany (dni: ${count})`;
@@ -171,7 +171,23 @@
     $('to').value = p.to;
     $('title').value = state.title;
     $('boxes').checked = state.boxes;
+    $('summary').checked = state.summary;
+    $('next').textContent = p.mode === 'month' ? 'Następny miesiąc' : 'Następny okres';
   }
+
+  // Zwinięte kategorie to ustawienie tego urządzenia, nie karty
+  const FOLD = 'habit-print-collapsed';
+  let collapsed = new Set();
+  try { collapsed = new Set(JSON.parse(localStorage.getItem(FOLD)) || []); } catch (e) { /* brak zapisu */ }
+
+  function setCollapsed(ids, on) {
+    ids.forEach((id) => (on ? collapsed.add(id) : collapsed.delete(id)));
+    try { localStorage.setItem(FOLD, JSON.stringify([...collapsed])); } catch (e) { /* tylko do zamknięcia strony */ }
+    renderCategories();
+  }
+  const allIds = () => state.categories.map((c) => c.id);
+  $('fold-all').addEventListener('click', () => setCollapsed(allIds(), true));
+  $('unfold-all').addEventListener('click', () => setCollapsed(allIds(), false));
 
   function categoryCard(cat, i) {
     const last = state.categories.length - 1;
@@ -181,31 +197,45 @@
       onchange: (e) => { cat.days[5] = cat.days[6] = e.target.checked; update(); }, 'data-k': `we-${cat.id}`,
     });
     const move = (to) => { state.categories.splice(to, 0, state.categories.splice(i, 1)[0]); update(); };
+    const open = !collapsed.has(cat.id);
     const card = h('li', { className: 'card' },
       h('div', { className: 'card-head' },
+        h('button', {
+          type: 'button', className: 'icon', 'aria-expanded': String(open), title: open ? 'Zwiń' : 'Rozwiń', 'aria-label': `Szczegóły: ${label()}`,
+          'data-k': `fold-${cat.id}`, onclick: () => setCollapsed([cat.id], open),
+        }, open ? '▾' : '▸'),
         h('input', {
           type: 'text', className: 'name', value: cat.name, placeholder: 'Nazwa kategorii', maxLength: 40, 'aria-label': 'Nazwa kategorii',
           'data-k': `name-${cat.id}`, oninput: (e) => { cat.name = e.target.value; renderPreview(); },
         }),
-        h('select', {
-          'aria-label': 'Typ kategorii', 'data-k': `type-${cat.id}`,
-          onchange: (e) => { cat.type = e.target.value; if (brush && brush.cat === cat.id) brush = null; update(); },
-        }, h('option', { value: 'check', selected: cat.type === 'check' }, 'Odhaczanie'),
-        h('option', { value: 'training', selected: cat.type === 'training' }, 'Trening')),
         h('button', { type: 'button', className: 'icon', disabled: i === 0, title: 'W lewo', 'aria-label': `Przesuń w lewo: ${label()}`, 'data-k': `up-${cat.id}`, onclick: () => move(i - 1) }, '↑'),
         h('button', { type: 'button', className: 'icon', disabled: i === last, title: 'W prawo', 'aria-label': `Przesuń w prawo: ${label()}`, 'data-k': `down-${cat.id}`, onclick: () => move(i + 1) }, '↓'),
-        h('button', { type: 'button', className: 'icon', title: 'Usuń', 'aria-label': `Usuń: ${label()}`, onclick: () => remove(i) }, '✕')),
-      h('div', { className: 'card-days' },
-        h('div', { className: 'days', role: 'group', 'aria-label': 'Dni tygodnia' }, ...M.DAY_NAMES.map((d, k) => h('button', {
-          type: 'button', className: 'day', 'aria-pressed': String(cat.days[k]), 'data-k': `d${k}-${cat.id}`,
-          onclick: () => { cat.days[k] = !cat.days[k]; update(); },
-        }, d))),
-        h('label', { className: 'weekend' }, weekend, 'Weekendy')));
+        h('button', { type: 'button', className: 'icon', title: 'Usuń', 'aria-label': `Usuń: ${label()}`, onclick: () => remove(i) }, '✕')));
+    if (!open) return card;
+    card.append(h('div', { className: 'card-days' },
+      h('div', { className: 'days', role: 'group', 'aria-label': 'Dni tygodnia' }, ...M.DAY_NAMES.map((d, k) => h('button', {
+        type: 'button', className: 'day', 'aria-pressed': String(cat.days[k]), 'data-k': `d${k}-${cat.id}`,
+        onclick: () => { cat.days[k] = !cat.days[k]; update(); },
+      }, d))),
+      h('label', { className: 'weekend' }, weekend, 'Weekendy')));
+    const options = h('div', { className: 'card-options' }, h('label', {}, 'Typ', h('select', {
+      'data-k': `type-${cat.id}`,
+      onchange: (e) => { cat.type = e.target.value; if (brush && brush.cat === cat.id) brush = null; update(); },
+    }, h('option', { value: 'check', selected: cat.type === 'check' }, 'Odhaczanie'),
+    h('option', { value: 'training', selected: cat.type === 'training' }, 'Trening'))));
     if (state.boxes) {
-      card.append(h('label', { className: 'boxes' }, 'Kratki na dzień', h('select', {
-        'data-k': `n-${cat.id}`, onchange: (e) => { cat.boxes = Number(e.target.value); renderPreview(); },
+      options.append(h('label', {}, 'Kratki na dzień', h('select', {
+        'data-k': `n-${cat.id}`, onchange: (e) => { cat.boxes = Number(e.target.value); update(); },
       }, ...Array.from({ length: M.MAX_BOXES }, (_, k) => h('option', { value: k + 1, selected: cat.boxes === k + 1 }, String(k + 1))))));
+      if (cat.boxes > 1) {
+        options.append(h('div', { className: 'marks', role: 'group', 'aria-label': 'Podpisy kratek' }, 'Podpisy, np. R i W',
+          ...Array.from({ length: cat.boxes }, (_, k) => h('input', {
+            type: 'text', value: cat.marks[k], maxLength: 2, 'aria-label': `Podpis kratki ${k + 1}`, 'data-k': `m${k}-${cat.id}`,
+            oninput: (e) => { cat.marks[k] = e.target.value; renderPreview(); },
+          }))));
+      }
     }
+    card.append(options);
     if (cat.type === 'training') {
       card.append(h('div', { className: 'plan' }, ...M.DAY_NAMES.map((d, k) => h('label', {}, d, h('input', {
         type: 'text', value: cat.plan[k], disabled: !cat.days[k], maxLength: 40, 'data-k': `p${k}-${cat.id}`,
@@ -218,6 +248,8 @@
   function renderCategories() {
     const key = document.activeElement && document.activeElement.dataset.k;
     $('categories').replaceChildren(...state.categories.map(categoryCard));
+    $('fold-all').disabled = state.categories.every((c) => collapsed.has(c.id));
+    $('unfold-all').disabled = !state.categories.some((c) => collapsed.has(c.id));
     $('add').disabled = state.categories.length >= M.MAX_CATEGORIES;
     if (key) {
       const again = document.querySelector(`[data-k="${CSS.escape(key)}"]`);
@@ -268,6 +300,12 @@
     $(f).addEventListener('input', (e) => { state.period[f] = e.target.value; renderPreview(); });
   }
   $('boxes').addEventListener('change', (e) => { state.boxes = e.target.checked; update(); });
+  $('summary').addEventListener('change', (e) => { state.summary = e.target.checked; renderPreview(); });
+  $('next').addEventListener('click', () => {
+    state.period = M.nextPeriod(state.period);
+    renderPeriod();
+    renderPreview();
+  });
   $('title').addEventListener('input', (e) => { state.title = e.target.value; renderPreview(); });
   document.querySelectorAll('[data-insert]').forEach((b) => b.addEventListener('click', () => {
     const input = $('title');

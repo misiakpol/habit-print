@@ -39,6 +39,17 @@
     return { days, error: null };
   }
 
+  /** Następny miesiąc albo następny zakres tej samej długości. */
+  function nextPeriod(period) {
+    if (period.mode === 'month') {
+      const [y, m] = period.month.split('-').map(Number);
+      return Object.assign({}, period, { month: toIso(new Date(y, m, 1)).slice(0, 7) });
+    }
+    const shift = (iso, days) => { const d = parseIso(iso); d.setDate(d.getDate() + days); return toIso(d); };
+    const length = periodDays(period).days.length;
+    return Object.assign({}, period, { from: shift(period.from, length), to: shift(period.to, length) });
+  }
+
   function periodTitle(period) {
     const { from, to } = period.mode === 'month' ? monthRange(period.month) : period;
     if (period.mode === 'month') {
@@ -100,7 +111,7 @@
     return Object.assign({
       id: newId(), name: '', type: 'check',
       days: Array(7).fill(true), plan: Array(7).fill(''),
-      exceptions: {}, labels: {}, boxes: 1,
+      exceptions: {}, labels: {}, boxes: 1, marks: Array(MAX_BOXES).fill(''), // podpisy kratek, np. R i W
     }, over);
   }
 
@@ -158,7 +169,7 @@
     const only = (...on) => DAY_NAMES.map((_, i) => on.includes(i));
     const month = defaultMonth(now);
     return {
-      version: 1, title: '', orientation: 'portrait', boxes: true,
+      version: 1, title: '', orientation: 'portrait', boxes: true, summary: true,
       period: Object.assign({ mode: 'month', month }, monthRange(month)),
       categories: [
         newCategory({ name: 'Creatine' }),
@@ -189,7 +200,12 @@
       if (!ok) return null;
       // Starsze zapisy nie mają tych pól
       s.boxes = s.boxes !== false;
-      s.categories.forEach((c) => { if (!(Number.isInteger(c.boxes) && c.boxes >= 1 && c.boxes <= MAX_BOXES)) c.boxes = 1; });
+      s.summary = s.summary !== false;
+      s.categories.forEach((c) => {
+        if (!(Number.isInteger(c.boxes) && c.boxes >= 1 && c.boxes <= MAX_BOXES)) c.boxes = 1;
+        const marks = Array.isArray(c.marks) ? c.marks : [];
+        c.marks = Array.from({ length: MAX_BOXES }, (_, i) => (typeof marks[i] === 'string' ? marks[i].slice(0, 2) : ''));
+      });
       return s;
     } catch (e) {
       return null;
@@ -198,7 +214,7 @@
 
   window.HP = window.HP || {};
   window.HP.model = {
-    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, parseIso, weekday, monthRange, periodDays, periodTitle, titleInfo,
+    DAY_NAMES, MAX_DAYS, MAX_CATEGORIES, MAX_BOXES, parseIso, weekday, monthRange, periodDays, nextPeriod, periodTitle, titleInfo,
     newCategory, isActive, labelFor, setActive, setLabel, hasTraining, toggleTraining, trainingNames, toggleDay, clearExceptions, countExceptions,
     defaultMonth, defaultState, restore,
   };

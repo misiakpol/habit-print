@@ -8,7 +8,7 @@
   const COLORS = {
     ink: '#1c1c1c', muted: '#6b6b6b', head: '#e3e7eb',
     rows: ['#ffffff', '#f3f5f7'], off: ['#fbdcdc', '#f6cdcd'], // jaśniejszy i ciemniejszy wiersz
-    border: '#4a5159', week: '#7b838b', column: '#a2a9b0', row: '#dde1e4', box: '#8d959d',
+    border: '#4a5159', week: '#7b838b', column: '#a2a9b0', row: '#dde1e4', box: '#8d959d', mark: '#a3abb3',
   };
   const RADIUS = 3;
   const MARGIN = 8;
@@ -80,8 +80,10 @@
     const titleH = 10;
     const footH = 6;
     const top = MARGIN + titleH;
-    const rowH = Math.min((H - top - MARGIN - footH - headH) / days.length, 9);
-    const bottom = top + headH + rowH * days.length;
+    const sumH = state.summary ? 8 : 0;
+    const rowH = Math.min((H - top - MARGIN - footH - headH - sumH) / days.length, 9);
+    const daysEnd = top + headH + rowH * days.length;
+    const bottom = daysEnd + sumH;
     const size = Math.min(3.5, rowH * 0.62);
 
     const { title, period: periodText } = M.titleInfo(state);
@@ -94,12 +96,18 @@
     }
 
     // Kwadrat do odhaczenia lub zamalowania; białe tło także w ciemniejszych wierszach
-    const tickBoxes = (x, y, w, count) => {
+    const tickBoxes = (x, y, w, { boxes: count, marks }) => {
       if (!state.boxes) return;
       const units = count + (count - 1) * 0.3; // odstęp to 0,3 kwadratu
       const a = Math.min(rowH * 0.64, (w * (count > 1 ? 0.88 : 0.7)) / units, 5);
       for (let i = 0; i < count; i++) {
-        shapes.push({ t: 'outline', x: x + (w - a * units) / 2 + i * a * 1.3, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+        const bx = x + (w - a * units) / 2 + i * a * 1.3;
+        shapes.push({ t: 'outline', x: bx, y: y + (rowH - a) / 2, w: a, h: a, r: a * 0.18, lw: 0.2, color: COLORS.box, fill: '#ffffff' });
+        const mark = marks[i].trim();
+        if (mark) {
+          const ms = Math.min(a * 0.62, (a * 0.62 * a * 0.8) / measure(mark, a * 0.62, false));
+          text(bx + a / 2, y + rowH / 2, mark, ms, { align: 'center', color: COLORS.mark });
+        }
       }
     };
 
@@ -108,6 +116,10 @@
     shapes.push(Object.assign({ t: 'clip' }, outline));
     days.forEach((iso, r) => rect(x0, top + headH + r * rowH, tableW, rowH, COLORS.rows[r % 2]));
     rect(x0, top, tableW, headH, COLORS.head);
+    if (state.summary) {
+      rect(x0, daysEnd, tableW, sumH, COLORS.head);
+      text(x0 + 2, daysEnd + sumH / 2, 'Razem', 3.4, { bold: true });
+    }
     text(x0 + 2, top + headH / 2, 'Data', 3.4, { bold: true });
 
     const lines = [x0, x0 + dateW];
@@ -135,10 +147,20 @@
           text(x + 1, y + rowH / 2, truncate(label, s, false, labelW), s);
           // Bez kwadratów miejsce na odhaczenie oddziela kreska
           if (!state.boxes) dividers.push([x + w - boxW, y]);
-          tickBoxes(x + w - boxW, y, boxW, cat.boxes);
-        } else tickBoxes(x, y, w, cat.boxes);
+          tickBoxes(x + w - boxW, y, boxW, cat);
+        } else tickBoxes(x, y, w, cat);
         cells.push({ x, y, w, h: rowH, iso, cat: cat.id, active });
       });
+      // Podsumowanie: miejsce na wynik i liczba wszystkich kratek (lub dni, gdy kratki są wyłączone)
+      const goal = days.filter((iso) => M.isActive(cat, iso)).length * (state.boxes ? cat.boxes : 1);
+      if (state.summary && goal) {
+        const group = Math.min(w - 1.4, 17);
+        const gx = x + (w - group) / 2;
+        const str = `/ ${goal}`;
+        const gs = Math.min(3.3, (3.3 * group * 0.5) / measure(str, 3.3, true));
+        line(gx, daysEnd + sumH * 0.72, gx + group * 0.46, daysEnd + sumH * 0.72, 0.2, COLORS.box);
+        text(gx + group, daysEnd + sumH / 2, str, gs, { bold: true, align: 'right' });
+      }
       x += w;
       lines.push(x);
     });
@@ -157,6 +179,7 @@
       line(x0, y, x0 + tableW, y, strong ? 0.35 : 0.12, strong ? COLORS.week : COLORS.row);
     });
     dividers.forEach(([dx, y]) => line(dx, y, dx, y + rowH, 0.15, COLORS.column));
+    if (state.summary) line(x0, daysEnd, x0 + tableW, daysEnd, 0.35, COLORS.week);
     // Podział kolumn; pierwsza i ostatnia krawędź należą do konturu
     lines.slice(1, -1).forEach((lx) => line(lx, top, lx, bottom, 0.35, COLORS.column));
     shapes.push({ t: 'unclip' });
