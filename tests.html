@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="pl">
+<meta charset="utf-8">
+<title>Testy</title>
+<pre id="out"></pre>
+<script src="js/model.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/pdf.js"></script>
+<script>
+(async () => {
+  const { model: M, layout: L, pdf: P } = HP;
+  const results = [];
+  const test = async (name, fn) => {
+    try { await fn(); results.push('OK    ' + name); } catch (e) { results.push('BŁĄD  ' + name + ': ' + e.message); }
+  };
+  const eq = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${JSON.stringify(a)} zamiast ${JSON.stringify(b)}`); };
+  const range = (from, to) => ({ mode: 'range', from, to });
+
+  await test('długość miesięcy, także przestępnych', () => {
+    for (const [m, n] of [['2027-01', 31], ['2027-02', 28], ['2028-02', 29], ['2027-04', 30]]) eq(M.periodDays({ mode: 'month', month: m }).days.length, n);
+  });
+  await test('zakres z arkusza: 17.12.2026 - 20.01.2027', () => {
+    const { days } = M.periodDays(range('2026-12-17', '2027-01-20'));
+    eq([days.length, M.weekday(days[0]), M.weekday(days[34])], [35, 3, 2]);
+  });
+  await test('zmiana czasu nie gubi ani nie powtarza dni', () => {
+    for (const m of ['2027-03', '2027-10']) eq(new Set(M.periodDays({ mode: 'month', month: m }).days).size, 31);
+  });
+  await test('błędne zakresy', () => {
+    for (const p of [range('', '2027-01-01'), range('2027-02-01', '2027-01-01'), range('2027-01-01', '2027-12-31'), { mode: 'month', month: '' }]) eq(!!M.periodDays(p).error, true);
+    eq(M.periodDays(range('2027-01-01', '2027-02-14')).days.length, 45);
+  });
+  await test('wyjątek ma pierwszeństwo i znika, gdy zgadza się z planem', () => {
+    const c = M.newCategory({ days: [1, 1, 1, 1, 1, 0, 0].map(Boolean) });
+    eq([M.isActive(c, '2027-01-01'), M.isActive(c, '2027-01-02')], [true, false]);
+    M.setActive(c, '2027-01-02', true);
+    eq(M.isActive(c, '2027-01-02'), true);
+    M.setActive(c, '2027-01-02', false);
+    eq(c.exceptions, {});
+  });
+  await test('klik w datę wyłącza dzień i przywraca plan', () => {
+    const s = M.defaultState(new Date(2026, 11, 29));
+    const before = s.categories.map((c) => M.isActive(c, '2027-01-07'));
+    M.toggleDay(s.categories, '2027-01-07');
+    eq(s.categories.some((c) => M.isActive(c, '2027-01-07')), false);
+    M.toggleDay(s.categories, '2027-01-07');
+    eq(s.categories.map((c) => M.isActive(c, '2027-01-07')), before);
+  });
+  await test('nazwa treningu: plan tygodnia i zmiana na jeden dzień', () => {
+    const c = M.newCategory({ type: 'training', plan: ['UPPER', '', '', '', '', '', ''] });
+    M.setLabel(c, '2027-01-04', 'inne');
+    eq([M.labelFor(c, '2027-01-04'), M.labelFor(c, '2027-01-11')], ['inne', 'UPPER']);
+  });
+  await test('domyślny miesiąc', () => {
+    eq([M.defaultMonth(new Date(2026, 11, 29)), M.defaultMonth(new Date(2027, 0, 31)), M.defaultMonth(new Date(2027, 0, 5))], ['2027-01', '2027-02', '2027-01']);
+  });
+  await test('uszkodzony zapis jest odrzucany, poprawny wczytany', () => {
+    for (const bad of ['', '{', 'null', '{"version":1}']) eq(M.restore(bad), null);
+    const s = M.defaultState(new Date());
+    eq(M.restore(JSON.stringify(s)), s);
+  });
+  await test('układ mieści się na stronie w skrajnych przypadkach', () => {
+    for (const orientation of ['portrait', 'landscape']) for (const n of [0, 1, 8, 20]) for (const to of ['2027-01-01', '2027-02-14']) {
+      const s = M.defaultState(new Date());
+      Object.assign(s, { orientation, title: 'Bardzo długi tytuł '.repeat(6), period: range('2027-01-01', to) });
+      s.categories = Array.from({ length: n }, (_, i) => M.newCategory({ name: 'Bardzodługanazwa kategorii ' + i, type: i % 3 ? 'check' : 'training', plan: Array(7).fill('Trening całego ciała') }));
+      const p = L.build(s, M.periodDays(s.period).days);
+      for (const q of p.shapes) {
+        let box;
+        if (q.t === 'rect') box = [q.x, q.y, q.x + q.w, q.y + q.h];
+        else if (q.t === 'line') box = [q.x1, q.y1, q.x2, q.y2];
+        else {
+          const w = L.measure(q.text, q.size, q.bold);
+          const left = q.x - { left: 0, center: w / 2, right: w }[q.align];
+          box = q.vertical ? [q.x - q.size, q.y - w, q.x, q.y] : [left, q.y - q.size, left + w, q.y];
+        }
+        if (box.some(Number.isNaN) || box[0] < 5 || box[1] < 5 || box[2] > p.W - 5 || box[3] > p.H - 5) throw new Error(`${orientation}, ${n} kat., do ${to}: ${JSON.stringify(q)}`);
+      }
+    }
+  });
+  await test('PDF ma poprawną tabelę obiektów', async () => {
+    const s = M.defaultState(new Date());
+    const blob = await P.build(L.build(s, M.periodDays(s.period).days), 'Zażółć');
+    const t = new TextDecoder('latin1').decode(await blob.arrayBuffer());
+    const at = +t.match(/startxref\n(\d+)/)[1];
+    eq(t.slice(at, at + 4), 'xref');
+    const rows = t.slice(at).match(/\d{10} 00000 n/g);
+    rows.forEach((r, i) => { const o = +r.slice(0, 10); eq(t.slice(o, o + `${i + 1} 0 obj`.length), `${i + 1} 0 obj`); });
+  });
+
+  const failed = results.filter((r) => r.startsWith('BŁĄD')).length;
+  document.getElementById('out').textContent = results.join('\n') + `\n\n${results.length - failed}/${results.length} testów przeszło`;
+})();
+</script>
+</html>
